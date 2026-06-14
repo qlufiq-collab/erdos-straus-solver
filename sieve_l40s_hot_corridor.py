@@ -34,6 +34,8 @@ from collections import defaultdict, Counter
 from pathlib import Path
 import argparse
 
+from deepseek_verifier import verify_top_n
+
 # ─── MODULE-LEVEL CONSTANTS (import-safe) ───
 HOT_MOD9 = {0, 3, 6}      # mod9 values that produce breaches
 HOT_MOD24 = 0              # mod24=0 is the breach corridor
@@ -341,6 +343,12 @@ def main():
         "runtime_h": round(total_runtime / 3600, 2),
         "cost": round(2.89 * total_runtime / 3600, 4)
     }))
+
+    # ─── DEEPSEEK VERIFICATION (post-sieve) ───
+    # Verify top-N solutions via DeepSeek API and append results to the
+    # same JSONL output.  Gracefully skips when no API key is available.
+    if solutions:
+        verify_top_n(solutions, JSONL_OUTPUT)
 
 
 if __name__ == "__main__":
