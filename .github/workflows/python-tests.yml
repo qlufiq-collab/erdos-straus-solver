@@ -29,6 +29,7 @@ jobs:
         python -m py_compile sieve_l40s_hot_corridor.py
         python -m py_compile master_orchestrator.py
         python -m py_compile progression.py
+        python -m py_compile kaggle_push.py
     - name: Import check
       run: python -c "import sys; sys.path.insert(0, '.'); import atomic_writer; print('OK')"
     - name: Run pytest

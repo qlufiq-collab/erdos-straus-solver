@@ -26,14 +26,14 @@ NODES = {
     },
     "kaggle_t4": {
         "type": "Kaggle Notebook — T4 GPU",
-        "status": "⚠️ MANUAL — CLI push broken, requires web upload",
+        "status": "✅ AUTOMATED — Python API push via kaggle_push.py",
         "gpu": "NVIDIA T4 (30 hrs/week free)",
-        "auto_execute": False,
-        "auto_upload": False,  # kernel push CLI broken
+        "auto_execute": True,
+        "auto_upload": True,  # kernel push via kaggle Python API
         "limit": "30 hrs/week, 12hr max per session",
-        "bottleneck": "kaggle kernels push returns empty API response. Kernel must be manually uploaded via web UI, then manually clicked 'Run'.",
-        "fix": "Use Kaggle SDK (kagglesdk 0.1.23 installed) Python API instead of CLI. SDK has kernels_create() and kernels_initialize(). Alternative: Kaggle REST API via curl with bearer token.",
-        "automation_level": "10% — manual upload + run",
+        "bottleneck": "None — kaggle_push.py handles upload + run + log retrieval via Python API.",
+        "fix": "DONE — replaced broken CLI with kaggle Python API (kernels_push). See kaggle_push.py.",
+        "automation_level": "70% — programmatic push + poll + log retrieval",
     },
     "colab_t4": {
         "type": "Google Colab — T4 GPU",

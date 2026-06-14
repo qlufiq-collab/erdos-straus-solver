@@ -8,6 +8,7 @@ on:
       - generate_dashboard_json.py
       - sieve_l40s_hot_corridor.py
       - kernel-metadata.json
+      - kaggle_push.py
   workflow_dispatch:
 
 jobs:
@@ -53,9 +54,8 @@ jobs:
           kaggle datasets create -p kaggle_dataset/ --dir-mode zip --yes 2>/dev/null || \
           kaggle datasets version -p kaggle_dataset/ -m "auto-publish $(date +%Y-%m-%d)" --dir-mode zip
 
-      - name: Push Kaggle kernel
+      - name: Push Kaggle kernel via API
         env:
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-        run: |
-          kaggle kernels push --dry-run
-          kaggle kernels push
+          KAGGLE_KEY: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python kaggle_push.py --poll --timeout 600 --output

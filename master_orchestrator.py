@@ -109,32 +109,64 @@ def run_local_victus():
         return None
 
 def try_kaggle_push():
-    """Attempt Kaggle kernel push via CLI (may fail)."""
-    print("[kaggle_t4] Attempting kernel push...")
+    """Push Kaggle kernel via Python API (replaces broken CLI).
+
+    Uses kaggle Python package API directly instead of subprocess CLI
+    which returns empty responses. Falls back to CLI if API unavailable.
+    """
+    print("[kaggle_t4] Attempting kernel push via Python API...")
     try:
-        # Pre-flight: dry-run to catch metadata/auth errors without interactive hang
-        dry = subprocess.run(
-            ["kaggle", "kernels", "push", "--dry-run"],
-            capture_output=True, text=True, timeout=30,
-            cwd=str(BASE)
-        )
-        if dry.returncode != 0:
-            print(f"  ✗ Dry-run failed: {dry.stderr[:200]}")
-            if "403" in dry.stderr or "401" in dry.stderr:
-                print("    → Auth error: check KAGGLE_API_TOKEN")
-            elif "metadata" in dry.stderr.lower():
-                print("    → Metadata error: check kernel-metadata.json")
+        from kaggle.api.kaggle_api_extended import KaggleApi
+
+        api = KaggleApi()
+        api.authenticate()
+
+        # Validate metadata exists
+        metadata_path = BASE / "kernel-metadata.json"
+        if not metadata_path.exists():
+            print("  ✗ kernel-metadata.json not found")
             return False
+
+        # Push kernel using API (folder must contain kernel-metadata.json)
+        result = api.kernels_push(str(BASE))
+
+        if result and hasattr(result, "error") and result.error:
+            print(f"  ✗ API error: {result.error}")
+            return False
+
+        ref = getattr(result, "ref", None)
+        if ref:
+            print(f"  ✓ Kernel pushed: https://www.kaggle.com/code/{ref}")
+        else:
+            print("  ✓ Kernel pushed to Kaggle via API")
+        return True
+
+    except ImportError:
+        print("  ✗ kaggle package not installed — falling back to CLI")
+        return _try_kaggle_push_cli()
+    except Exception as e:
+        err_str = str(e)
+        if "401" in err_str or "403" in err_str:
+            print(f"  ✗ Auth error: {err_str[:100]}")
+            print("    → Check KAGGLE_USERNAME and KAGGLE_KEY env vars")
+        else:
+            print(f"  ✗ Push failed: {err_str[:150]}")
+        return False
+
+
+def _try_kaggle_push_cli():
+    """Legacy CLI fallback (known to return empty responses on some setups)."""
+    try:
         result = subprocess.run(
             ["kaggle", "kernels", "push"],
             capture_output=True, text=True, timeout=30,
             cwd=str(BASE)
         )
-        if result.returncode == 0:
-            print("  ✓ Kernel pushed to Kaggle")
+        if result.returncode == 0 and result.stdout.strip():
+            print("  ✓ Kernel pushed via CLI fallback")
             return True
         else:
-            print(f"  ✗ Push failed: {result.stderr[:100]}")
+            print(f"  ✗ CLI push failed or empty response: {result.stderr[:100]}")
             return False
     except (FileNotFoundError, subprocess.TimeoutExpired):
         print("  ✗ Kaggle CLI not available")
